@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEMBALUN</title>
+<meta name="theme-color" content="#1b2a28">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/superapp.css">
+<link rel="stylesheet" href="sembalun.css">
+</head>
+<body data-tab="rab">
+
+<keuumum-nav></keuumum-nav>
+<div id="banner-slot"></div>
+
+<header class="head">
+  <div class="head__in">
+    <a class="head__back" href="/keuangan/">Keuangan</a>
+    <div class="head__brand">
+      <h1>SEMBALUN</h1>
+      <p id="kepanjangan">Sistem Elektronik Manajemen Belanja, Anggaran, Layanan, Usulan &amp; Nota</p>
+    </div>
+    <div class="who" id="who" hidden>
+      <div class="who__txt">
+        <span class="who__nama" id="who-nama"></span>
+        <span class="who__nip" id="who-nip"></span>
+      </div>
+      <button type="button" class="btn btn--quiet who__ganti" id="who-ganti">Ganti</button>
+    </div>
+  </div>
+
+  <nav class="rail" aria-label="Menu SEMBALUN">
+    <div class="rail__in" role="tablist">
+      <button type="button" class="rail__tab" role="tab" data-tab="rab" style="--c: var(--danau)">
+        <span class="rail__n">1</span>
+        <span class="rail__txt"><b>RAB</b><small>Rencana anggaran</small></span>
+      </button>
+      <button type="button" class="rail__tab" role="tab" data-tab="pa" style="--c: var(--hijau)">
+        <span class="rail__n">2</span>
+        <span class="rail__txt"><b>PA</b><small>Pencadangan anggaran</small></span>
+      </button>
+      <button type="button" class="rail__tab" role="tab" data-tab="kontrak" style="--c: var(--padi)">
+        <span class="rail__n">3</span>
+        <span class="rail__txt"><b>Kontrak</b><small>Kontrak vendor</small></span>
+      </button>
+      <button type="button" class="rail__tab rail__tab--plain" role="tab" data-tab="riwayat" style="--c: var(--basalt)">
+        <span class="rail__txt"><b>Riwayat<span class="rail__opt"> saya</span></b><small>Status &amp; PDF</small></span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- =====================================================
+     IDENTITAS (NIP)
+     ===================================================== -->
+<section class="gate" id="gate" hidden>
+  <form class="gate__box" id="gate-form" novalidate>
+    <h2>Siapa yang mengajukan?</h2>
+    <p class="muted">Masukkan NIP sekali saja. Nama diambil dari data pegawai (Dapeg) dan dipakai untuk semua pengajuan di perangkat ini.</p>
+    <div class="field">
+      <label class="field__label" for="gate-nip">NIP pemohon</label>
+      <input class="input" id="gate-nip" inputmode="text" autocomplete="off" placeholder="Contoh: 8510123Z" required>
+      <span class="field__error" id="gate-err" hidden></span>
+    </div>
+    <button type="submit" class="btn btn--primary btn--lg btn--block" id="gate-btn">Lanjutkan</button>
+  </form>
+</section>
+
+<main class="main" id="main" hidden>
+
+  <!-- =====================================================
+       1. RAB
+       ===================================================== -->
+  <section class="panel" id="panel-rab" role="tabpanel" data-panel="rab" style="--accent: var(--danau); --accent-soft: var(--danau-soft)">
+    <form class="sheet" id="form-rab" novalidate>
+      <div class="sheet__head">
+        <h2>Pengajuan RAB</h2>
+        <p class="muted small">Isi rincian material dan jasa. Setelah dikirim, Asman menyetujui lewat grup WhatsApp atau langsung di spreadsheet.</p>
+      </div>
+
+      <div class="sec">
+        <div class="grid-2">
+          <div class="field">
+            <span class="field__label">Nomor RAB</span>
+            <div class="docno" id="rab-no" aria-live="polite">Memuat…</div>
+            <span class="field__hint">Dibuat otomatis oleh sistem.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="rab-tanggal">Tanggal RAB</label>
+            <input class="input" type="date" id="rab-tanggal" required>
+              <span class="field__hint" data-datehint="rab-tanggal"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3 class="sec__title">Anggaran PRK</h3>
+        <div class="field">
+          <label class="field__label" for="rab-prk">PRK</label>
+          <div class="combo" id="rab-prk-combo">
+            <input class="input" id="rab-prk" role="combobox" aria-expanded="false" aria-controls="rab-prk-list" aria-autocomplete="list" autocomplete="off" placeholder="Memuat daftar PRK…" disabled>
+            <ul class="combo__list" id="rab-prk-list" role="listbox" hidden></ul>
+          </div>
+          <span class="field__hint">Ketik nomor atau uraian PRK untuk mencari.</span>
+        </div>
+
+        <div class="rekap" id="rab-rekap" hidden>
+          <div class="rekap__item"><span>Pagu</span><b class="num" data-k="pagu">–</b></div>
+          <div class="rekap__item"><span>PA aktif</span><b class="num" data-k="pa">–</b></div>
+          <div class="rekap__item"><span>Pengembalian PA</span><b class="num" data-k="pengembalianPA">–</b></div>
+          <div class="rekap__item"><span>Terkontrak</span><b class="num" data-k="terkontrak">–</b></div>
+          <div class="rekap__item rekap__item--sisa"><span>Sisa pagu</span><b class="num" data-k="sisaPagu">–</b></div>
+          <p class="rekap__status" id="rab-rekap-status"></p>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="field">
+          <label class="field__label" for="rab-uraian">Pekerjaan</label>
+          <textarea class="textarea" id="rab-uraian" rows="2" required placeholder="Contoh: Pengadaan material consumable pemeliharaan unit 2"></textarea>
+          <span class="field__hint">Judul uraian penggunaan RAB. Muncul di PDF dan pesan WhatsApp.</span>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3 class="sec__title">Rincian material</h3>
+        <div class="items" id="rab-material" data-jenis="Material"></div>
+        <button type="button" class="btn btn--quiet add-row" data-add="rab-material">+ Tambah barang material</button>
+      </div>
+
+      <div class="sec">
+        <h3 class="sec__title">Rincian jasa</h3>
+        <div class="items" id="rab-jasa" data-jenis="Jasa"></div>
+        <button type="button" class="btn btn--quiet add-row" data-add="rab-jasa">+ Tambah item jasa</button>
+        <p class="field__hint">Baris yang dibiarkan kosong tidak ikut dikirim.</p>
+      </div>
+
+      <div class="sec">
+        <div class="field">
+          <label class="field__label" for="rab-asman">Penyetuju (Asman)</label>
+          <select class="select" id="rab-asman" required>
+            <option value="">Memuat daftar Asman…</option>
+          </select>
+          <span class="field__hint" id="rab-asman-info">Diambil dari sheet Master_RAB.</span>
+        </div>
+      </div>
+    </form>
+
+    <aside class="nota" aria-label="Nota RAB">
+      <div class="nota__paper">
+        <h3 class="nota__title">Nota RAB</h3>
+        <dl class="nota__rows">
+          <div><dt>Material</dt><dd class="num" id="rab-t-material">Rp 0</dd></div>
+          <div><dt>Jasa</dt><dd class="num" id="rab-t-jasa">Rp 0</dd></div>
+          <div class="nota__sub"><dt>Jumlah material + jasa</dt><dd class="num" id="rab-t-sub">Rp 0</dd></div>
+          <div class="nota__tax"><dt>DPP nilai lain (11/12)</dt><dd class="num" id="rab-t-dpp">Rp 0</dd></div>
+          <div class="nota__tax"><dt>PPN 12%</dt><dd class="num" id="rab-t-ppn">Rp 0</dd></div>
+        </dl>
+        <div class="nota__grand">
+          <span>Total RAB</span>
+          <strong class="num" id="rab-t-grand">Rp 0</strong>
+        </div>
+        <p class="nota__note" id="rab-note-nominal">Nominal yang diajukan dan disetujui adalah jumlah sebelum pajak.</p>
+        <p class="nota__warn" id="rab-warn-pagu" hidden></p>
+        <button type="button" class="btn btn--primary btn--lg btn--block" id="rab-submit" data-submit="rab">Periksa &amp; kirim RAB</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- =====================================================
+       2. PA
+       ===================================================== -->
+  <section class="panel" id="panel-pa" role="tabpanel" data-panel="pa" hidden style="--accent: var(--hijau); --accent-soft: var(--hijau-soft)">
+    <form class="sheet" id="form-pa" novalidate>
+      <div class="sheet__head">
+        <h2>Pengajuan PA</h2>
+        <p class="muted small">PA dibuat dari RAB Anda yang sudah disetujui. Satu RAB hanya bisa dipakai untuk satu PA yang disetujui.</p>
+      </div>
+
+      <div class="sec">
+        <div class="sec__row">
+          <h3 class="sec__title">Pilih RAB yang disetujui</h3>
+          <button type="button" class="btn btn--quiet" id="pa-reload">Muat ulang</button>
+        </div>
+        <div class="choices" id="pa-choices" role="radiogroup" aria-label="RAB yang disetujui"></div>
+      </div>
+
+      <div id="pa-detail" hidden>
+        <div class="sec">
+          <dl class="meta" id="pa-meta"></dl>
+        </div>
+
+        <div class="sec">
+          <div class="grid-2">
+            <div class="field">
+              <span class="field__label">Nomor PA</span>
+              <div class="docno" id="pa-no">–</div>
+              <span class="field__hint">Dibuat otomatis dari pos anggaran PRK.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="pa-tanggal">Tanggal PA</label>
+              <input class="input" type="date" id="pa-tanggal" required>
+              <span class="field__hint" data-datehint="pa-tanggal"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3 class="sec__title">Rincian material</h3>
+          <div class="items" id="pa-material" data-jenis="Material"></div>
+          <button type="button" class="btn btn--quiet add-row" data-add="pa-material">+ Tambah barang material</button>
+        </div>
+
+        <div class="sec">
+          <h3 class="sec__title">Rincian jasa</h3>
+          <div class="items" id="pa-jasa" data-jenis="Jasa"></div>
+          <button type="button" class="btn btn--quiet add-row" data-add="pa-jasa">+ Tambah item jasa</button>
+          <p class="field__hint">Rincian terisi otomatis dari RAB. Nama, volume, satuan, dan harga boleh disesuaikan.</p>
+        </div>
+
+        <div class="sec">
+          <div class="field">
+            <label class="field__label" for="pa-asman">Penyetuju (Asman)</label>
+            <select class="select" id="pa-asman" required>
+              <option value="">Memuat daftar Asman…</option>
+            </select>
+            <span class="field__hint" id="pa-asman-info">Pilih penyetuju PA.</span>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <aside class="nota" aria-label="Nota PA">
+      <div class="nota__paper">
+        <h3 class="nota__title">Nota PA</h3>
+        <dl class="nota__rows">
+          <div><dt>Material</dt><dd class="num" id="pa-t-material">Rp 0</dd></div>
+          <div><dt>Jasa</dt><dd class="num" id="pa-t-jasa">Rp 0</dd></div>
+          <div class="nota__sub"><dt>Usulan PA</dt><dd class="num" id="pa-t-sub">Rp 0</dd></div>
+          <div class="nota__tax"><dt>DPP nilai lain (11/12)</dt><dd class="num" id="pa-t-dpp">Rp 0</dd></div>
+          <div class="nota__tax"><dt>PPN 12%</dt><dd class="num" id="pa-t-ppn">Rp 0</dd></div>
+        </dl>
+        <div class="nota__grand">
+          <span>Total PA</span>
+          <strong class="num" id="pa-t-grand">Rp 0</strong>
+        </div>
+        <div class="meter" id="pa-meter" hidden>
+          <div class="meter__label"><span>Usulan terhadap RAB disetujui</span><b class="num" id="pa-meter-txt"></b></div>
+          <div class="meter__bar"><i id="pa-meter-fill"></i></div>
+        </div>
+        <p class="nota__warn" id="pa-warn" hidden>Usulan PA melebihi RAB disetujui. Kurangi volume atau harga.</p>
+        <button type="button" class="btn btn--primary btn--lg btn--block" id="pa-submit" data-submit="pa" disabled>Periksa &amp; kirim PA</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- =====================================================
+       3. KONTRAK
+       ===================================================== -->
+  <section class="panel" id="panel-kontrak" role="tabpanel" data-panel="kontrak" hidden style="--accent: var(--padi); --accent-soft: var(--padi-soft)">
+    <form class="sheet" id="form-kontrak" novalidate>
+      <div class="sheet__head">
+        <h2>Pengajuan Kontrak</h2>
+        <p class="muted small">Kontrak dibuat dari PA Anda yang sudah disetujui. Satu PA hanya untuk satu kontrak.</p>
+      </div>
+
+      <div class="sec">
+        <div class="sec__row">
+          <h3 class="sec__title">Pilih PA yang disetujui</h3>
+          <button type="button" class="btn btn--quiet" id="kontrak-reload">Muat ulang</button>
+        </div>
+        <div class="choices" id="kontrak-choices" role="radiogroup" aria-label="PA yang disetujui"></div>
+      </div>
+
+      <div id="kontrak-detail" hidden>
+        <div class="sec">
+          <dl class="meta" id="kontrak-meta"></dl>
+        </div>
+
+        <div class="sec">
+          <div class="grid-2">
+            <div class="field">
+              <label class="field__label" for="kontrak-harga">Harga kontrak (Rp)</label>
+              <input class="input input--money" id="kontrak-harga" inputmode="numeric" autocomplete="off" required>
+              <span class="field__hint">Tidak boleh melebihi PA disetujui.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="kontrak-no">Nomor kontrak</label>
+              <input class="input" id="kontrak-no" autocomplete="off" placeholder="Contoh: 001/SPK/2026" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="kontrak-mulai">Tanggal mulai</label>
+              <input class="input" type="date" id="kontrak-mulai" required>
+              <span class="field__hint" data-datehint="kontrak-mulai"></span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="kontrak-selesai">Tanggal berakhir</label>
+              <input class="input" type="date" id="kontrak-selesai" required>
+              <span class="field__hint" data-datehint="kontrak-selesai"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="field">
+            <label class="field__label" for="kontrak-vendor">Vendor / penyedia</label>
+            <div class="combo" id="kontrak-vendor-combo">
+              <input class="input" id="kontrak-vendor" role="combobox" aria-expanded="false" aria-controls="kontrak-vendor-list" aria-autocomplete="list" autocomplete="off" placeholder="Ketik kode atau nama vendor">
+              <ul class="combo__list" id="kontrak-vendor-list" role="listbox" hidden></ul>
+            </div>
+            <span class="field__hint">Hanya vendor yang ada di sheet VENDOR.</span>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <aside class="nota" aria-label="Nota Kontrak">
+      <div class="nota__paper">
+        <h3 class="nota__title">Nota Kontrak</h3>
+        <dl class="nota__rows">
+          <div><dt>PA disetujui</dt><dd class="num" id="k-t-pa">Rp 0</dd></div>
+          <div><dt>Harga kontrak</dt><dd class="num" id="k-t-harga">Rp 0</dd></div>
+          <div class="nota__sub"><dt>Pengembalian PA</dt><dd class="num" id="k-t-sisa">Rp 0</dd></div>
+        </dl>
+        <div class="nota__grand">
+          <span>Nilai kontrak</span>
+          <strong class="num" id="k-t-grand">Rp 0</strong>
+        </div>
+        <div class="meter" id="k-meter" hidden>
+          <div class="meter__label"><span>Harga terhadap PA disetujui</span><b class="num" id="k-meter-txt"></b></div>
+          <div class="meter__bar"><i id="k-meter-fill"></i></div>
+        </div>
+        <p class="nota__note">Selisih PA dan harga kontrak tercatat sebagai pengembalian PA di Rekap.</p>
+        <p class="nota__warn" id="k-warn" hidden>Harga kontrak melebihi PA disetujui.</p>
+        <button type="button" class="btn btn--primary btn--lg btn--block" id="kontrak-submit" data-submit="kontrak" disabled>Periksa &amp; kirim kontrak</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- =====================================================
+       RIWAYAT
+       ===================================================== -->
+  <section class="panel panel--wide" id="panel-riwayat" role="tabpanel" data-panel="riwayat" hidden style="--accent: var(--basalt); --accent-soft: var(--paper-2)">
+    <div class="sheet">
+      <div class="sheet__head sec__row">
+        <div>
+          <h2>Riwayat pengajuan saya</h2>
+          <p class="muted small">Status persetujuan dan tautan PDF, dibaca langsung dari spreadsheet.</p>
+        </div>
+        <button type="button" class="btn btn--ghost" id="riwayat-reload">Muat ulang</button>
+      </div>
+      <div class="seg" role="tablist" aria-label="Jenis dokumen" id="riwayat-seg">
+        <button type="button" role="tab" data-f="rab" aria-selected="true">RAB <span class="num" data-count="rab"></span></button>
+        <button type="button" role="tab" data-f="pa" aria-selected="false">PA <span class="num" data-count="pa"></span></button>
+        <button type="button" role="tab" data-f="kontrak" aria-selected="false">Kontrak <span class="num" data-count="kontrak"></span></button>
+      </div>
+      <div class="hist" id="riwayat-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Ringkasan bawah untuk layar kecil -->
+<div class="mbar" id="mbar" hidden>
+  <div class="mbar__txt">
+    <span id="mbar-label">Total RAB</span>
+    <strong class="num" id="mbar-total">Rp 0</strong>
+  </div>
+  <button type="button" class="btn btn--primary" id="mbar-btn">Periksa &amp; kirim</button>
+</div>
+
+<!-- Navigasi bersama & gaya dari beranda (repo keuumum.github.io) -->
+<script src="/assets/nav.js" defer></script>
+<script src="config.js"></script>
+<script src="/assets/api.js"></script>
+<script>
+  // Mode demo (?demo=1): data contoh, tidak menyentuh spreadsheet.
+  if (window.SuperApp && window.SuperApp.demo) {
+    document.write('<script src="demo-api.js"><\/script>');
+  }
+</script>
+<script src="sembalun.js"></script>
+</body>
+</html>
