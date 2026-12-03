@@ -2,48 +2,28 @@
    SEMBALUN - TAMPILAN MODUL
    ========================================================== */
 
-/* ---------------- Header ---------------- */
-
-.head { background: var(--basalt); color: #fff; }
-.head__in {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 18px 20px 20px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 20px;
-}
-.head__back {
-  color: #b9c7c2;
-  text-decoration: none;
-  font-size: var(--fs-s);
-  font-weight: 600;
-  padding: 6px 10px 6px 0;
-}
-.head__back::before { content: '‹ '; }
-.head__back:hover { color: #fff; }
-.head__brand h1 { font-size: var(--fs-xl); font-weight: 800; letter-spacing: 0.02em; }
-.head__brand p { font-size: var(--fs-xs); color: #9fb0ab; margin-top: 2px; }
+/* ---------------- Identitas di appbar ---------------- */
 
 .who {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 14px;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .1);
+  min-width: 0;
 }
 .who[hidden] { display: none; }
-.who__txt { display: grid; line-height: 1.2; text-align: right; }
-.who__nama { font-weight: 700; font-size: var(--fs-s); }
-.who__nip { font-size: var(--fs-xs); color: #9fb0ab; }
-.who__ganti { color: #cfe3da; min-height: 32px; }
-.who__ganti:hover { background: rgba(255,255,255,.1); color: #fff; }
+.who__txt { display: grid; line-height: 1.2; text-align: right; min-width: 0; }
+.who__nama { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.who__nip { font-size: 11px; opacity: .8; }
+.appbar .sub-who { display: none; }
+.appbar .t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar .who__ganti { font-size: 13px; padding: 5px 10px; min-height: 30px; border-radius: 999px; }
 
 /* ---------------- Rail (alur RAB > PA > Kontrak) ---------------- */
 
-.rail { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
+.rail { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 54px; z-index: 29; }
 .rail__in {
   max-width: 1280px;
   margin: 0 auto;
@@ -104,7 +84,7 @@
   background: transparent;
 }
 .rail__tab[aria-selected="true"]::after { background: var(--c); }
-.rail__tab[aria-selected="true"] .rail__n { background: var(--c); color: #fff; }
+.rail__tab[aria-selected="true"] .rail__n { background: var(--c); color: var(--on-accent); }
 .rail__tab[aria-selected="true"] .rail__txt b { color: var(--c); }
 .rail__tab--plain[aria-selected="true"] .rail__txt b { color: var(--ink); }
 .rail__tab:hover .rail__txt b { color: var(--c); }
@@ -279,7 +259,7 @@
 
 /* ---------------- Nota (ringkasan seperti struk) ---------------- */
 
-.nota { position: sticky; top: 76px; }
+.nota { position: sticky; top: 124px; }
 .nota__paper {
   --zig: 10px;
   background: var(--paper);
@@ -424,12 +404,10 @@
 }
 
 @media (max-width: 760px) {
-  .head__in { grid-template-columns: 1fr auto; gap: 10px 14px; padding: 14px 16px 16px; }
-  .head__back { grid-column: 1 / -1; padding: 0; }
-  .head__brand h1 { font-size: var(--fs-l); }
-  .head__brand p { display: none; }
-  .who { padding-left: 10px; }
-  .who__nip { display: none; }
+  .who__txt { display: none; }
+  .who { padding-left: 4px; background: none; }
+  body.has-who .appbar .sub-def { display: none; }
+  body.has-who .appbar .sub-who { display: block; }
 
   .rail__tab { padding: 10px 12px 10px 6px; gap: 8px; }
   .rail__txt small, .rail__opt { display: none; }

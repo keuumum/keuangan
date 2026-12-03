@@ -4,36 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEMBALUN</title>
-<meta name="theme-color" content="#1b2a28">
+<meta name="theme-color" content="#0b5394">
+<script>
+  // Tema disimpan per perangkat. Bawaan SEMBALUN: gelap.
+  try { document.documentElement.dataset.tema = localStorage.getItem('superapp:tema') || 'gelap'; }
+  catch (e) { document.documentElement.dataset.tema = 'gelap'; }
+</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/superapp.css">
 <link rel="stylesheet" href="sembalun.css">
 </head>
 <body data-tab="rab">
 
-<keuumum-nav></keuumum-nav>
+<header class="appbar">
+  <a class="ab-ico" href="/keuangan/" aria-label="Bagian Keuangan"><img src="/assets/favicon.svg" alt=""></a>
+  <div class="t"><b>SEMBALUN</b><small class="sub-def">Keuangan, PLN UPK Lombok</small><small class="sub-who" id="who-mini"></small></div>
+  <div class="who" id="who" hidden>
+    <div class="who__txt">
+      <span class="who__nama" id="who-nama"></span>
+      <span class="who__nip" id="who-nip"></span>
+    </div>
+    <button type="button" class="who__ganti" id="who-ganti">Ganti</button>
+  </div>
+  <button type="button" id="btnTema" aria-label="Ganti ke mode terang" title="Mode terang / gelap">☀</button>
+</header>
 <div id="banner-slot"></div>
 
-<header class="head">
-  <div class="head__in">
-    <a class="head__back" href="/keuangan/">Keuangan</a>
-    <div class="head__brand">
-      <h1>SEMBALUN</h1>
-      <p id="kepanjangan">Sistem Elektronik Manajemen Belanja, Anggaran, Layanan, Usulan &amp; Nota</p>
-    </div>
-    <div class="who" id="who" hidden>
-      <div class="who__txt">
-        <span class="who__nama" id="who-nama"></span>
-        <span class="who__nip" id="who-nip"></span>
-      </div>
-      <button type="button" class="btn btn--quiet who__ganti" id="who-ganti">Ganti</button>
-    </div>
-  </div>
-
-  <nav class="rail" aria-label="Menu SEMBALUN">
+<nav class="rail" aria-label="Menu SEMBALUN">
     <div class="rail__in" role="tablist">
       <button type="button" class="rail__tab" role="tab" data-tab="rab" style="--c: var(--danau)">
         <span class="rail__n">1</span>
@@ -47,12 +47,11 @@
         <span class="rail__n">3</span>
         <span class="rail__txt"><b>Kontrak</b><small>Kontrak vendor</small></span>
       </button>
-      <button type="button" class="rail__tab rail__tab--plain" role="tab" data-tab="riwayat" style="--c: var(--basalt)">
+      <button type="button" class="rail__tab rail__tab--plain" role="tab" data-tab="riwayat" style="--c: var(--ink)">
         <span class="rail__txt"><b>Riwayat<span class="rail__opt"> saya</span></b><small>Status &amp; PDF</small></span>
       </button>
     </div>
   </nav>
-</header>
 
 <!-- =====================================================
      IDENTITAS (NIP)
@@ -344,7 +343,7 @@
   <!-- =====================================================
        RIWAYAT
        ===================================================== -->
-  <section class="panel panel--wide" id="panel-riwayat" role="tabpanel" data-panel="riwayat" hidden style="--accent: var(--basalt); --accent-soft: var(--paper-2)">
+  <section class="panel panel--wide" id="panel-riwayat" role="tabpanel" data-panel="riwayat" hidden style="--accent: var(--ink); --accent-soft: var(--paper-2)">
     <div class="sheet">
       <div class="sheet__head sec__row">
         <div>
@@ -373,7 +372,7 @@
 </div>
 
 <!-- Navigasi bersama & gaya dari beranda (repo keuumum.github.io) -->
-<script src="/assets/nav.js" defer></script>
+<script src="/assets/nav.js" data-mode="tombol" defer></script>
 <script src="config.js"></script>
 <script src="/assets/api.js"></script>
 <script>

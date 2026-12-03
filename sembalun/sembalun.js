@@ -413,7 +413,7 @@
     $('#gate').hidden = false;
     $('#main').hidden = true;
     $('#who').hidden = true;
-    document.body.classList.remove('has-mbar');
+    document.body.classList.remove('has-mbar', 'has-who');
     var err = $('#gate-err');
     if (message) { err.textContent = message; err.hidden = false; }
     else err.hidden = true;
@@ -429,6 +429,8 @@
 
     setText('who-nama', nama);
     setText('who-nip', 'NIP ' + nip);
+    setText('who-mini', nama);
+    document.body.classList.add('has-who');
     $('#who').hidden = false;
     $('#gate').hidden = true;
     $('#main').hidden = false;
@@ -507,6 +509,7 @@
           state.nama = res.nama;
           A.store('sembalun:nama', res.nama);
           setText('who-nama', res.nama);
+          setText('who-mini', res.nama);
         }
       } else {
         A.store('sembalun:nip', null);
@@ -1463,12 +1466,31 @@
   });
 
   /* ========================================================
+     TEMA TERANG / GELAP
+     ======================================================== */
+
+  function initTema() {
+    var btn = $('#btnTema');
+    function terapkan(tema) {
+      document.documentElement.dataset.tema = tema;
+      var gelap = tema === 'gelap';
+      btn.textContent = gelap ? '☀' : '☾';
+      btn.setAttribute('aria-label', gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+    }
+    terapkan(document.documentElement.dataset.tema === 'terang' ? 'terang' : 'gelap');
+    btn.addEventListener('click', function () {
+      var baru = document.documentElement.dataset.tema === 'gelap' ? 'terang' : 'gelap';
+      A.store('tema', baru);
+      terapkan(baru);
+    });
+  }
+
+  /* ========================================================
      MULAI
      ======================================================== */
 
   function init() {
-    var mod = (A.config.modules || {}).sembalun || {};
-    if (mod.kepanjangan) setText('kepanjangan', mod.kepanjangan);
+    initTema();
 
     if (A.demo) {
       showBanner('Mode demo: data contoh, tidak ada yang tersimpan ke spreadsheet.');
