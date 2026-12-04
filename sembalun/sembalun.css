@@ -497,3 +497,9 @@
   .appr__act .btn { width: 100%; }
   .appr table { display: block; overflow-x: auto; }
 }
+
+/* Tombol Tolak / Setujui di kartu approval */
+.appr__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn--tolak { color: var(--merah); border-color: color-mix(in srgb, var(--merah) 45%, transparent); }
+.btn--tolak:hover { background: var(--merah-soft); }
+@media (max-width: 560px) { .appr__btns { width: 100%; } .appr__btns .btn { flex: 1 1 0; } }

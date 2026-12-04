@@ -65,6 +65,7 @@
   function paUsed(noPA) { return db.kontrak.some(function (k) { return k.noPA === noPA; }); }
   function st(s) {
     if (!s) return { kode: 'MENUNGGU', label: 'Menunggu persetujuan' };
+    if (s === 'TOLAK') return { kode: 'TOLAK', label: 'Ditolak' };
     return approved(s) ? { kode: 'SETUJU', label: 'Disetujui' } : { kode: 'LAIN', label: s };
   }
   function today() {
@@ -183,7 +184,17 @@
       if (jenis === 'PA' && nominal > doc.usulan) return { ok: false, pesan: 'PA - nominal persetujuan melebihi usulan PA.' };
       doc.status = 'SETUJU';
       doc.disetujui = nominal;
-      return { ok: true, pesan: jenis + ' ' + nomor + ' disetujui.', pdf: 'https://drive.google.com/', nominal: nominal };
+      return { ok: true, pesan: jenis + ' ' + nomor + ' disetujui. Pemohon sudah dikabari lewat WA.', pdf: 'https://drive.google.com/', nominal: nominal };
+    },
+
+    tolakDokumen: function (nip, jenis, nomor, alasan) {
+      var list = jenis === 'RAB' ? db.rab : db.pa;
+      var key = jenis === 'RAB' ? 'noRAB' : 'noPA';
+      var doc = list.filter(function (x) { return x[key] === nomor && !x.status; })[0];
+      if (!doc) return { ok: false, pesan: jenis + ' ' + nomor + ' tidak ada di daftar menunggu.' };
+      if (!String(alasan || '').trim()) return { ok: false, pesan: 'Tulis alasan penolakan.' };
+      doc.status = 'TOLAK';
+      return { ok: true, pesan: jenis + ' ' + nomor + ' ditolak. Pemohon sudah dikabari lewat WA.' };
     },
 
     submitRABDetailForm: function (d) {

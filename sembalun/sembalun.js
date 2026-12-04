@@ -1517,6 +1517,8 @@
     $('#appr-list').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-setujui]');
       if (btn) setujui(btn);
+      var tbl = e.target.closest('[data-tolak]');
+      if (tbl) tolak(tbl);
     });
   }
 
@@ -1592,7 +1594,10 @@
         '</dl>' +
         '<details><summary>Lihat rincian (' + r.rincian.length + ' item)</summary>' + tabelRincian(r.rincian) + '</details>' +
         '<div class="appr__act">' + nominalField +
-          '<button type="button" class="btn btn--primary" data-setujui="' + i + '">Setujui &amp; buat PDF</button>' +
+          '<div class="appr__btns">' +
+            '<button type="button" class="btn btn--ghost btn--tolak" data-tolak="' + i + '">Tolak</button>' +
+            '<button type="button" class="btn btn--primary" data-setujui="' + i + '">Setujui &amp; buat PDF</button>' +
+          '</div>' +
         '</div>' +
       '</article>';
     }).join('');
@@ -1621,7 +1626,7 @@
         ['Pemohon', doc.pemohon],
         ['Pekerjaan', doc.uraian],
         ['Nominal disetujui', rp(nominal), true]
-      ]) + '<p style="margin-top:12px">Status menjadi SETUJU, PDF dibuat, dan tautannya dikirim ke grup WhatsApp.</p>',
+      ]) + '<p style="margin-top:12px">Status menjadi SETUJU dan PDF dibuat. Pemohon menerima PDF lewat WhatsApp untuk ditandatangani, grup mendapat tembusan.</p>',
       buttons: [
         { label: 'Batal', value: 'cancel' },
         { label: 'Setujui', value: 'ok', primary: true, accent: 'var(--hijau)' }
@@ -1643,7 +1648,7 @@
         await A.dialog({
           tone: 'ok',
           title: jenis + ' disetujui',
-          html: '<p>' + A.esc(res.pesan) + ' Pemohon bisa memantau statusnya di Riwayat saya.</p>' +
+          html: '<p>' + A.esc(res.pesan) + '</p>' +
             (res.pdf ? '<p style="margin-top:12px"><a href="' + A.esc(res.pdf) + '" target="_blank" rel="noopener">Buka PDF untuk tanda tangan</a></p>' : ''),
           buttons: [{ label: 'Selesai', value: 'close', primary: true }]
         });
@@ -1652,6 +1657,75 @@
           tone: 'error',
           title: jenis + ' belum disetujui',
           html: '<pre>' + A.esc((res && res.pesan) || 'Persetujuan gagal.') + '</pre>',
+          buttons: [{ label: 'Tutup', value: 'close', primary: true }]
+        });
+        loadApproval();
+      }
+    } catch (ex) {
+      await A.dialog({ tone: 'error', title: 'Terjadi error', html: '<pre>' + A.esc(ex.message) + '</pre>' });
+    } finally {
+      state.busy = false;
+      if (document.body.contains(btn)) setBusy(btn, false);
+    }
+  }
+
+  async function tolak(btn) {
+    if (state.busy) return;
+    var f = state.approval.filter;
+    var i = Number(btn.dataset.tolak);
+    var doc = (state.approval.data[f] || [])[i];
+    if (!doc) return;
+    var jenis = f === 'rab' ? 'RAB' : 'PA';
+
+    // Isi kotak alasan dibaca saat diketik, karena dialog dihapus setelah ditutup.
+    var alasan = '';
+    function catat(e) { if (e.target && e.target.id === 'tolak-alasan') alasan = e.target.value; }
+    document.addEventListener('input', catat);
+
+    var pilih;
+    try {
+      pilih = await A.dialog({
+        title: 'Tolak ' + jenis + ' ini?',
+        html: reviewHTML([
+          ['Nomor', doc.nomor],
+          ['Pemohon', doc.pemohon],
+          ['Pekerjaan', doc.uraian],
+          ['Nominal', rp(doc.nominal), true]
+        ]) +
+        '<label class="field__label" for="tolak-alasan" style="display:block;margin-top:14px">Alasan penolakan</label>' +
+        '<textarea class="input" id="tolak-alasan" rows="3" style="width:100%;margin-top:6px" placeholder="Contoh: harga satuan filter belum sesuai"></textarea>' +
+        '<p class="small muted" style="margin-top:8px">Alasan dikirim ke pemohon lewat WhatsApp. Status menjadi TOLAK dan dokumen tidak bisa dipakai lagi.</p>',
+        buttons: [
+          { label: 'Batal', value: 'cancel' },
+          { label: 'Tolak', value: 'ok', primary: true, accent: 'var(--merah)' }
+        ]
+      });
+    } finally {
+      document.removeEventListener('input', catat);
+    }
+    if (pilih !== 'ok') return;
+
+    alasan = alasan.trim();
+    if (!alasan) {
+      A.toast('Tulis alasan penolakan agar pemohon tahu yang perlu diperbaiki.', 'error');
+      return;
+    }
+
+    state.busy = true;
+    setBusy(btn, true, 'Menolak…');
+    try {
+      var res = await api('tolakDokumen', state.nip, jenis, doc.nomor, alasan);
+      if (res && res.ok) {
+        state.approval.data[f].splice(i, 1);
+        hitungApproval();
+        renderApproval();
+        state.riwayat.loaded = false;
+        A.toast(res.pesan, 'ok');
+      } else {
+        await A.dialog({
+          tone: 'error',
+          title: jenis + ' belum ditolak',
+          html: '<pre>' + A.esc((res && res.pesan) || 'Penolakan gagal.') + '</pre>',
           buttons: [{ label: 'Tutup', value: 'close', primary: true }]
         });
         loadApproval();
