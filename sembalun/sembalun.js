@@ -36,6 +36,8 @@
     pa: { options: [], loaded: false, loading: false, seq: 0, selected: null, rabNominal: 0, ready: false },
     kontrak: { options: [], loaded: false, loading: false, selected: null },
     riwayat: { data: null, loaded: false, filter: 'rab' },
+    akses: null,
+    approval: { data: null, loaded: false, filter: 'rab' },
     busy: false
   };
 
@@ -439,10 +441,13 @@
       state.pa.loaded = false;
       state.kontrak.loaded = false;
       state.riwayat.loaded = false;
+      state.akses = null;
+      state.approval.loaded = false;
       resetPA(true);
       resetKontrak(true);
     }
     switchTab(state.tab, true);
+    loadAkses();
   }
 
   function initGate() {
@@ -525,7 +530,11 @@
      ======================================================== */
 
   function switchTab(tab, silentHash) {
-    if (['rab', 'pa', 'kontrak', 'riwayat'].indexOf(tab) === -1) tab = 'rab';
+    if (['rab', 'pa', 'kontrak', 'riwayat', 'approval'].indexOf(tab) === -1) tab = 'rab';
+    if (tab === 'approval' && state.akses && !state.akses.bolehApproval) {
+      A.toast('Menu Approval hanya untuk penyetuju atau admin.', 'error');
+      tab = 'rab';
+    }
     state.tab = tab;
     document.body.dataset.tab = tab;
 
@@ -533,6 +542,7 @@
       var on = b.dataset.tab === tab;
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     $$('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== tab; });
 
@@ -544,6 +554,7 @@
       if (tab === 'pa' && !state.pa.loaded) loadPAOptions();
       if (tab === 'kontrak' && !state.kontrak.loaded) loadKontrakOptions();
       if (tab === 'riwayat' && !state.riwayat.loaded) loadRiwayat();
+      if (tab === 'approval' && state.akses && state.akses.bolehApproval && !state.approval.loaded) loadApproval();
     }
 
     updateMobileBar();
@@ -1395,12 +1406,9 @@
   }
 
   function showResult(jenis, response, success, viaWA) {
-    var note = '';
-    if (success) {
-      note = viaWA
-        ? '<p style="margin-top:12px">Notifikasi dikirim ke grup WhatsApp. Persetujuan dilakukan dengan membalas pesan di grup, atau langsung di spreadsheet. Pantau statusnya di Riwayat saya.</p>'
-        : '<p style="margin-top:12px">Kontrak tercatat di sheet Kontrak. Pantau di Riwayat saya.</p>';
-    }
+    var note = success
+      ? '<p style="margin-top:12px">Permintaan sudah disubmit. Pantau statusnya di menu Riwayat saya.</p>'
+      : '';
     return A.dialog({
       tone: success ? 'ok' : 'error',
       title: success ? jenis + ' tersimpan' : jenis + ' belum tersimpan',
@@ -1416,7 +1424,7 @@
   function updateMobileBar() {
     var bar = $('#mbar');
     var tab = state.tab;
-    var show = !!state.nip && tab !== 'riwayat' && !$('#main').hidden;
+    var show = !!state.nip && tab !== 'riwayat' && tab !== 'approval' && !$('#main').hidden;
     document.body.classList.toggle('has-mbar', show);
     bar.hidden = !show;
     if (!show) return;
@@ -1464,6 +1472,197 @@
       e.returnValue = '';
     }
   });
+
+  /* ========================================================
+     APPROVAL (penyetuju & admin)
+     ======================================================== */
+
+  async function loadAkses() {
+    var nip = state.nip;
+    try {
+      var a = await api('getAksesSaya', nip);
+      if (nip !== state.nip) return;
+      state.akses = a || { bolehApproval: false };
+    } catch (ex) {
+      state.akses = { bolehApproval: false };
+    }
+    var tab = $('.rail__tab[data-tab="approval"]');
+    tab.hidden = !state.akses.bolehApproval;
+
+    if (state.akses.bolehApproval) {
+      setText('appr-info', (state.akses.peran === 'ADMIN'
+        ? 'Anda admin: semua RAB dan PA yang menunggu persetujuan tampil di sini.'
+        : 'RAB dan PA yang menunggu persetujuan Anda.') +
+        ' Menyetujui di sini sama dengan membalas di WhatsApp: status, nominal, dan PDF langsung diperbarui.');
+      loadApproval();
+    }
+    if (state.tab === 'approval') switchTab(state.akses.bolehApproval ? 'approval' : 'rab', true);
+  }
+
+  function initApproval() {
+    $('#appr-reload').addEventListener('click', loadApproval);
+    $$('#appr-seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.approval.filter = b.dataset.f;
+        $$('#appr-seg button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+        renderApproval();
+      });
+    });
+    $('#appr-list').addEventListener('input', function (e) {
+      if (e.target.classList.contains('appr-nominal')) {
+        var digits = e.target.value.replace(/\D/g, '');
+        e.target.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+      }
+    });
+    $('#appr-list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-setujui]');
+      if (btn) setujui(btn);
+    });
+  }
+
+  async function loadApproval() {
+    var box = $('#appr-list');
+    box.innerHTML = '<div class="state state--load"><span class="spin"></span> Membaca RAB dan PA yang menunggu…</div>';
+    try {
+      var res = await api('getDaftarApproval', state.nip);
+      if (!res || !res.boleh) {
+        box.innerHTML = '<div class="state"><b>Tidak ada akses</b>' + A.esc((res && res.message) || '') + '</div>';
+        return;
+      }
+      state.approval.data = res;
+      state.approval.loaded = true;
+      hitungApproval();
+      renderApproval();
+    } catch (ex) {
+      box.innerHTML = '<div class="state"><b>Daftar gagal dimuat</b>' + A.esc(ex.message) + '</div>';
+    }
+  }
+
+  function hitungApproval() {
+    var d = state.approval.data || { rab: [], pa: [] };
+    var total = d.rab.length + d.pa.length;
+    var c = $('#appr-count');
+    c.textContent = String(total);
+    c.hidden = !total;
+    $('[data-acount="rab"]').textContent = String(d.rab.length);
+    $('[data-acount="pa"]').textContent = String(d.pa.length);
+  }
+
+  function tabelRincian(rows) {
+    if (!rows.length) return '<p class="muted small">Rincian tidak ditemukan.</p>';
+    return '<table><thead><tr><th>Jenis</th><th>Nama</th><th class="r">Volume</th><th>Satuan</th><th class="r">Harga</th><th class="r">Jumlah</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + A.esc(r.jenis) + '</td><td>' + A.esc(r.nama) + '</td><td class="r">' +
+          Number(r.volume || 0).toLocaleString('id-ID') + '</td><td>' + A.esc(r.satuan) + '</td><td class="r">' +
+          rp(r.hargaSatuan) + '</td><td class="r">' + rp(r.total) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function renderApproval() {
+    var d = state.approval.data;
+    var box = $('#appr-list');
+    if (!d) return;
+    var f = state.approval.filter;
+    var rows = d[f] || [];
+
+    if (!rows.length) {
+      box.innerHTML = '<div class="state"><b>Tidak ada ' + (f === 'rab' ? 'RAB' : 'PA') + ' yang menunggu</b>' +
+        'Pengajuan baru akan muncul di sini, juga dikabarkan lewat WhatsApp.</div>';
+      return;
+    }
+
+    box.innerHTML = rows.map(function (r, i) {
+      var isRAB = f === 'rab';
+      var nominalField = isRAB
+        ? '<div class="field"><span class="field__label">Nominal disetujui</span><div class="docno">' + rp(r.nominal) + '</div>' +
+          '<span class="field__hint">Sama dengan total rincian RAB.</span></div>'
+        : '<div class="field"><label class="field__label" for="appr-n-' + i + '">Nominal PA disetujui (Rp)</label>' +
+          '<input class="input input--money appr-nominal" id="appr-n-' + i + '" inputmode="numeric" value="' + Number(r.nominal).toLocaleString('id-ID') + '">' +
+          '<span class="field__hint">Maksimal ' + rp(r.nominal) + ' (usulan PA).</span></div>';
+
+      return '<article class="appr" data-i="' + i + '">' +
+        '<div class="appr__top"><span class="appr__no">' + A.esc(r.nomor) + '</span><span class="appr__amt">' + rp(r.nominal) + '</span></div>' +
+        '<dl class="appr__meta">' +
+          '<dt>Pemohon</dt><dd>' + A.esc(r.pemohon) + '</dd>' +
+          '<dt>Tanggal</dt><dd>' + A.esc(r.tanggal) + '</dd>' +
+          (isRAB ? '' : '<dt>Dari RAB</dt><dd>' + A.esc(r.noRAB) + '</dd>') +
+          '<dt>PRK</dt><dd>' + A.esc(r.noPRK) + (r.uraianPRK && r.uraianPRK !== r.noPRK ? ', ' + A.esc(r.uraianPRK) : '') + '</dd>' +
+          '<dt>Pekerjaan</dt><dd>' + A.esc(r.uraian) + '</dd>' +
+          '<dt>Penyetuju</dt><dd>' + A.esc(r.penyetuju) + '</dd>' +
+        '</dl>' +
+        '<details><summary>Lihat rincian (' + r.rincian.length + ' item)</summary>' + tabelRincian(r.rincian) + '</details>' +
+        '<div class="appr__act">' + nominalField +
+          '<button type="button" class="btn btn--primary" data-setujui="' + i + '">Setujui &amp; buat PDF</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  async function setujui(btn) {
+    if (state.busy) return;
+    var f = state.approval.filter;
+    var i = Number(btn.dataset.setujui);
+    var doc = (state.approval.data[f] || [])[i];
+    if (!doc) return;
+    var jenis = f === 'rab' ? 'RAB' : 'PA';
+    var nominal = doc.nominal;
+
+    if (jenis === 'PA') {
+      var input = $('#appr-n-' + i);
+      nominal = A.digitsOnly(input.value);
+      if (!(nominal > 0)) return fail('Isi nominal PA disetujui.', input);
+      if (nominal > doc.nominal) return fail('Nominal tidak boleh melebihi usulan PA (' + rp(doc.nominal) + ').', input);
+    }
+
+    var ok = await A.dialog({
+      title: 'Setujui ' + jenis + ' ini?',
+      html: reviewHTML([
+        ['Nomor', doc.nomor],
+        ['Pemohon', doc.pemohon],
+        ['Pekerjaan', doc.uraian],
+        ['Nominal disetujui', rp(nominal), true]
+      ]) + '<p style="margin-top:12px">Status menjadi SETUJU, PDF dibuat, dan tautannya dikirim ke grup WhatsApp.</p>',
+      buttons: [
+        { label: 'Batal', value: 'cancel' },
+        { label: 'Setujui', value: 'ok', primary: true, accent: 'var(--hijau)' }
+      ]
+    });
+    if (ok !== 'ok') return;
+
+    state.busy = true;
+    setBusy(btn, true, 'Membuat PDF…');
+    try {
+      var res = await api('setujuiDokumen', state.nip, jenis, doc.nomor, nominal);
+      if (res && res.ok) {
+        state.approval.data[f].splice(i, 1);
+        hitungApproval();
+        renderApproval();
+        state.riwayat.loaded = false;
+        state.pa.loaded = false;
+        state.kontrak.loaded = false;
+        await A.dialog({
+          tone: 'ok',
+          title: jenis + ' disetujui',
+          html: '<p>' + A.esc(res.pesan) + ' Pemohon bisa memantau statusnya di Riwayat saya.</p>' +
+            (res.pdf ? '<p style="margin-top:12px"><a href="' + A.esc(res.pdf) + '" target="_blank" rel="noopener">Buka PDF untuk tanda tangan</a></p>' : ''),
+          buttons: [{ label: 'Selesai', value: 'close', primary: true }]
+        });
+      } else {
+        await A.dialog({
+          tone: 'error',
+          title: jenis + ' belum disetujui',
+          html: '<pre>' + A.esc((res && res.pesan) || 'Persetujuan gagal.') + '</pre>',
+          buttons: [{ label: 'Tutup', value: 'close', primary: true }]
+        });
+        loadApproval();
+      }
+    } catch (ex) {
+      await A.dialog({ tone: 'error', title: 'Terjadi error', html: '<pre>' + A.esc(ex.message) + '</pre>' });
+    } finally {
+      state.busy = false;
+      if (document.body.contains(btn)) setBusy(btn, false);
+    }
+  }
 
   /* ========================================================
      TEMA TERANG / GELAP
@@ -1520,6 +1719,7 @@
     initPA();
     initKontrak();
     initRiwayat();
+    initApproval();
     initMobileBar();
     refreshDateHints();
 

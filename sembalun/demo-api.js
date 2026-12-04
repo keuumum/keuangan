@@ -152,6 +152,40 @@
       };
     },
 
+    // Demo: NIP 12345 dianggap admin agar menu Approval bisa dicoba.
+    getAksesSaya: function (nip) {
+      var v = validateNIP(nip);
+      return { valid: v.valid, nama: v.nama || '', bolehApproval: v.valid, peran: v.valid ? 'ADMIN' : '' };
+    },
+
+    getDaftarApproval: function (nip) {
+      var v = validateNIP(nip);
+      if (!v.valid) return { boleh: false, message: 'Menu approval hanya untuk penyetuju atau admin.' };
+      return {
+        boleh: true, nama: v.nama, peran: 'ADMIN',
+        rab: db.rab.filter(function (r) { return !r.status; }).map(function (r) {
+          var det = db.rabDetail[r.noRAB] || [];
+          return { nomor: r.noRAB, kode: r.noRAB.slice(0, 3), tanggal: r.tanggal, noPRK: r.noPRK, uraianPRK: r.uraianPRK,
+            uraian: r.uraianDetail, pemohon: r.by, penyetuju: r.penyetuju, nominal: r.nominal, rincian: det };
+        }).reverse(),
+        pa: db.pa.filter(function (p) { return !p.status; }).map(function (p) {
+          return { nomor: p.noPA, kode: p.noPA.slice(0, 3), tanggal: p.tanggal, noRAB: p.noRAB, noPRK: p.noPRK, uraianPRK: p.uraianPRK,
+            uraian: p.uraianDetail, pemohon: p.by, penyetuju: p.penyetuju, nominal: p.usulan, rincian: [] };
+        }).reverse()
+      };
+    },
+
+    setujuiDokumen: function (nip, jenis, nomor, nominal) {
+      var list = jenis === 'RAB' ? db.rab : db.pa;
+      var key = jenis === 'RAB' ? 'noRAB' : 'noPA';
+      var doc = list.filter(function (x) { return x[key] === nomor && !x.status; })[0];
+      if (!doc) return { ok: false, pesan: jenis + ' ' + nomor + ' tidak ada di daftar menunggu.' };
+      if (jenis === 'PA' && nominal > doc.usulan) return { ok: false, pesan: 'PA - nominal persetujuan melebihi usulan PA.' };
+      doc.status = 'SETUJU';
+      doc.disetujui = nominal;
+      return { ok: true, pesan: jenis + ' ' + nomor + ' disetujui.', pdf: 'https://drive.google.com/', nominal: nominal };
+    },
+
     submitRABDetailForm: function (d) {
       var v = validateNIP(d.userInput);
       if (!v.valid) return 'GAGAL: NIP (' + d.userInput + ') tidak valid. Periksa kembali NIP pemohon.';

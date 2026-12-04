@@ -47,6 +47,9 @@
         <span class="rail__n">3</span>
         <span class="rail__txt"><b>Kontrak</b><small>Kontrak vendor</small></span>
       </button>
+      <button type="button" class="rail__tab rail__tab--plain rail__tab--appr" role="tab" data-tab="approval" style="--c: var(--danau)" hidden>
+        <span class="rail__txt"><b>Approval <span class="appr-count num" id="appr-count" hidden></span></b><small>Setujui RAB &amp; PA</small></span>
+      </button>
       <button type="button" class="rail__tab rail__tab--plain" role="tab" data-tab="riwayat" style="--c: var(--ink)">
         <span class="rail__txt"><b>Riwayat<span class="rail__opt"> saya</span></b><small>Status &amp; PDF</small></span>
       </button>
@@ -338,6 +341,26 @@
         <button type="button" class="btn btn--primary btn--lg btn--block" id="kontrak-submit" data-submit="kontrak" disabled>Periksa &amp; kirim kontrak</button>
       </div>
     </aside>
+  </section>
+
+  <!-- =====================================================
+       APPROVAL (penyetuju & admin)
+       ===================================================== -->
+  <section class="panel panel--wide" id="panel-approval" role="tabpanel" data-panel="approval" hidden style="--accent: var(--danau); --accent-soft: var(--danau-soft)">
+    <div class="sheet">
+      <div class="sheet__head sec__row">
+        <div>
+          <h2>Persetujuan RAB &amp; PA</h2>
+          <p class="muted small" id="appr-info">Memeriksa hak akses…</p>
+        </div>
+        <button type="button" class="btn btn--ghost" id="appr-reload">Muat ulang</button>
+      </div>
+      <div class="seg" role="tablist" aria-label="Jenis dokumen" id="appr-seg">
+        <button type="button" role="tab" data-f="rab" aria-selected="true">RAB <span class="num" data-acount="rab"></span></button>
+        <button type="button" role="tab" data-f="pa" aria-selected="false">PA <span class="num" data-acount="pa"></span></button>
+      </div>
+      <div class="appr-list" id="appr-list"></div>
+    </div>
   </section>
 
   <!-- =====================================================
